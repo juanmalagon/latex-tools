@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "latex-tools"
+version = "0.1.0"
+description = "A collection of tools for processing and managing LaTeX bibliographies"
+readme = "README.md"
+license = {file = "LICENSE"}
+keywords = ["latex", "bibtex", "bibliography", "academic", "writing", "bibitem"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Markup :: LaTeX",
+    "Topic :: Scientific/Engineering",
+]
+requires-python = ">=3.9"
+dependencies = [
+    "bibtexparser>=1.4.0,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "black>=23.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/juanmalagon/latex-tools"
+Repository = "https://github.com/juanmalagon/latex-tools"
+
+[project.scripts]
+latex-format-bib = "latex_tools.bib_formatter:main"
+latex-sort-bib = "latex_tools.sort_bib:main"
+latex-split-bib = "latex_tools.split_bib:main"
+latex-bib-to-bibitem = "latex_tools.bib_to_bibitem:main"
+latex-convert-cite = "latex_tools.convert_cite_commands:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.black]
+line-length = 88
+target-version = ["py39", "py310", "py311", "py312", "py313"]
+
+[tool.ruff]
+target-version = "py39"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "N"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

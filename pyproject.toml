@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "latex-tools"
-version = "0.1.0"
-description = "A collection of tools for processing and managing LaTeX bibliographies"
+version = "0.2.0"
+description = "A collection of tools for processing LaTeX documents and bibliographies"
 readme = "README.md"
 license = {file = "LICENSE"}
 keywords = ["latex", "bibtex", "bibliography", "academic", "writing", "bibitem"]
@@ -46,6 +46,7 @@ latex-sort-bib = "latex_tools.sort_bib:main"
 latex-split-bib = "latex_tools.split_bib:main"
 latex-bib-to-bibitem = "latex_tools.bib_to_bibitem:main"
 latex-convert-cite = "latex_tools.convert_cite_commands:main"
+latex-fix-indent = "latex_tools.indent_fixer:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

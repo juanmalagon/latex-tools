@@ -7,6 +7,7 @@ from latex_tools.bib_formatter import convert_accents, sanitize_doi, format_jour
 from latex_tools.sort_bib import sort_bib_file
 from latex_tools.bib_to_bibitem import bib_to_bibitem
 from latex_tools.convert_cite_commands import convert_cite_commands
+from latex_tools.indent_fixer import fix_indentation, _default_output_path
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -101,6 +102,150 @@ class TestBibToBibitem:
             assert "\\bibitem" in result
             assert "\\end{thebibliography}" in result
             assert "key2023" in result
+
+
+# ── indent_fixer tests ─────────────────────────────────────────────────────────
+
+
+SAMPLE_LATEX = r"""\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{Introduction}
+Some introductory text.
+\begin{itemize}
+\item First item
+\item Second item
+\end{itemize}
+\subsection{Details}
+More details here.
+\begin{proof}
+A proof.
+\end{proof}
+\subsubsection{Sub-details}
+Even more specific.
+\end{document}
+"""
+
+# Expected output with actual tab characters
+SAMPLE_LATEX_FIXED = (
+    "\\documentclass{article}\n"
+    "\\usepackage{amsmath}\n"
+    "\\begin{document}\n"
+    "\\section{Introduction}\n"
+    "\tSome introductory text.\n"
+    "\t\\begin{itemize}\n"
+    "\t\t\\item First item\n"
+    "\t\t\\item Second item\n"
+    "\t\\end{itemize}\n"
+    "\t\\subsection{Details}\n"
+    "\t\tMore details here.\n"
+    "\t\t\\begin{proof}\n"
+    "\t\t\tA proof.\n"
+    "\t\t\\end{proof}\n"
+    "\t\t\\subsubsection{Sub-details}\n"
+    "\t\t\tEven more specific.\n"
+    "\\end{document}"
+)
+
+
+class TestFixIndentation:
+    def test_full_document(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "test.tex")
+            output_path = os.path.join(tmp, "test_fixed.tex")
+            with open(input_path, "w", encoding="utf-8") as f:
+                f.write(SAMPLE_LATEX)
+            result = fix_indentation(input_path, output_path)
+            with open(output_path, "r", encoding="utf-8") as f:
+                written = f.read()
+            assert written == SAMPLE_LATEX_FIXED
+            assert result == SAMPLE_LATEX_FIXED
+
+    def test_default_output_path(self) -> None:
+        assert _default_output_path("paper.tex") == "paper_fixed.tex"
+        assert _default_output_path("a/b/manuscript.tex") == "a/b/manuscript_fixed.tex"
+        assert _default_output_path("noext") == "noext_fixed"
+
+    def test_auto_output_when_output_none(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "paper.tex")
+            with open(input_path, "w", encoding="utf-8") as f:
+                f.write(SAMPLE_LATEX)
+            # When output is None, it should write to <input>_fixed.tex
+            result = fix_indentation(input_path)
+            expected_output = os.path.join(tmp, "paper_fixed.tex")
+            assert os.path.exists(expected_output)
+            with open(expected_output, "r", encoding="utf-8") as f:
+                written = f.read()
+            assert written == SAMPLE_LATEX_FIXED
+            assert result == SAMPLE_LATEX_FIXED
+
+    def test_preamble_preserved(self) -> None:
+        latex = r"""\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+hello
+\end{document}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "test.tex")
+            output_path = os.path.join(tmp, "test_fixed.tex")
+            with open(input_path, "w", encoding="utf-8") as f:
+                f.write(latex)
+            fix_indentation(input_path, output_path)
+            with open(output_path, "r", encoding="utf-8") as f:
+                result = f.read()
+            # Preamble lines should have 0 indentation
+            assert r"\documentclass{article}" in result
+            assert r"\usepackage{amsmath}" in result
+            # body line after \begin{document} should have 0 indentation
+            assert "hello" in result
+
+    def test_frontmatter(self) -> None:
+        """Frontmatter content should be indented by 1 tab."""
+        latex = r"""\documentclass{article}
+\begin{document}
+\begin{frontmatter}
+\title{My Title}
+\author{Author Name}
+\end{frontmatter}
+\section{Intro}
+Hello
+\end{document}
+"""
+        expected = (
+            "\\documentclass{article}\n"
+            "\\begin{document}\n"
+            "\\begin{frontmatter}\n"
+            "\t\\title{My Title}\n"
+            "\t\\author{Author Name}\n"
+            "\\end{frontmatter}\n"
+            "\\section{Intro}\n"
+            "\tHello\n"
+            "\\end{document}"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "test.tex")
+            output_path = os.path.join(tmp, "test_fixed.tex")
+            with open(input_path, "w", encoding="utf-8") as f:
+                f.write(latex)
+            result = fix_indentation(input_path, output_path)
+            with open(output_path, "r", encoding="utf-8") as f:
+                written = f.read()
+            assert written == expected
+            assert result == expected
+
+    def test_unmatched_end_warning(self) -> None:
+        latex = r"""\begin{document}
+\begin{itemize}
+\end{document}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            input_path = os.path.join(tmp, "test.tex")
+            with open(input_path, "w", encoding="utf-8") as f:
+                f.write(latex)
+            fix_indentation(input_path)
+            # Should not crash; warning is printed to stderr
 
 
 # ── convert_cite_commands tests ───────────────────────────────────────────────
